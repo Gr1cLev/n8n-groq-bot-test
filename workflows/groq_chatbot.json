@@ -1,0 +1,226 @@
+{
+    "name": "Groq Chatbot robust v2",
+    "nodes": [
+        {
+            "parameters": {
+                "httpMethod": "POST",
+                "path": "chatbot",
+                "responseMode": "responseNode",
+                "options": {}
+            },
+            "id": "webhook-trigger",
+            "name": "Webhook Trigger",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 2,
+            "position": [
+                100,
+                300
+            ],
+            "webhookId": "chatbot-webhook"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://api.groq.com/openai/v1/chat/completions",
+                "authentication": "predefinedCredentialType",
+                "nodeCredentialType": "httpHeaderAuth",
+                "sendHeaders": true,
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "Authorization",
+                            "value": "=Bearer {{ $env.GROQ_API_KEY }}"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={\n  \"model\": \"{{ $env.GROQ_MODEL || 'llama-3.3-70b-versatile' }}\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Kamu adalah asisten AI yang helpful dan ramah. Jawab dalam bahasa Indonesia.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"{{ $json.body.message }}\"\n    }\n  ],\n  \"temperature\": 0.7,\n  \"max_tokens\": 1024\n}",
+                "options": {}
+            },
+            "id": "groq-request",
+            "name": "Groq API Request",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                320,
+                300
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "timestamp",
+                            "name": "timestamp",
+                            "value": "={{ $now.toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "session_id",
+                            "name": "session_id",
+                            "value": "={{ $('Webhook Trigger').item.json.body.session_id || $now.toMillis() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "user_input",
+                            "name": "user_input",
+                            "value": "={{ $('Webhook Trigger').item.json.body.message }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "bot_response",
+                            "name": "bot_response",
+                            "value": "={{ $json.choices ? $json.choices[0].message.content : 'Error menghubungi Groq API' }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "model",
+                            "name": "model",
+                            "value": "={{ $json.model || 'error' }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "tokens_used",
+                            "name": "tokens_used",
+                            "value": "={{ $json.usage ? $json.usage.total_tokens : 0 }}",
+                            "type": "number"
+                        },
+                        {
+                            "id": "error_flag",
+                            "name": "error_flag",
+                            "value": "={{ !$json.choices }}",
+                            "type": "boolean"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "id": "set-data",
+            "name": "Prepare Log Data",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                540,
+                300
+            ]
+        },
+        {
+            "parameters": {
+                "operation": "append",
+                "documentId": {
+                    "__rl": true,
+                    "value": "={{ $env.GOOGLE_SHEETS_ID }}",
+                    "mode": "id"
+                },
+                "sheetName": {
+                    "__rl": true,
+                    "value": "={{ $env.GOOGLE_SHEETS_SHEET_NAME || 'ChatLog' }}",
+                    "mode": "name"
+                },
+                "columns": {
+                    "mappingMode": "defineBelow",
+                    "value": {
+                        "Timestamp": "={{ $json.timestamp }}",
+                        "Session ID": "={{ $json.session_id }}",
+                        "User Input": "={{ $json.user_input }}",
+                        "Bot Response": "={{ $json.bot_response }}",
+                        "Model": "={{ $json.model }}",
+                        "Tokens Used": "={{ $json.tokens_used }}"
+                    }
+                },
+                "options": {}
+            },
+            "id": "sheets-append",
+            "name": "Log to Google Sheets",
+            "type": "n8n-nodes-base.googleSheets",
+            "typeVersion": 4.5,
+            "position": [
+                760,
+                300
+            ],
+            "credentials": {
+                "googleSheetsOAuth2Api": {
+                    "id": "google-sheets-oauth",
+                    "name": "Google Sheets OAuth2"
+                }
+            },
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "respondWith": "json",
+                "responseBody": "={\n  \"success\": {{ !$json.error_flag }},\n  \"response\": {{ JSON.stringify($json.bot_response) }},\n  \"session_id\": \"{{ $json.session_id }}\",\n  \"tokens_used\": {{ $json.tokens_used }}\n}",
+                "options": {}
+            },
+            "id": "response-node",
+            "name": "Send Response",
+            "type": "n8n-nodes-base.respondToWebhook",
+            "typeVersion": 1.1,
+            "position": [
+                980,
+                300
+            ]
+        }
+    ],
+    "connections": {
+        "Webhook Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "Groq API Request",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Groq API Request": {
+            "main": [
+                [
+                    {
+                        "node": "Prepare Log Data",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Prepare Log Data": {
+            "main": [
+                [
+                    {
+                        "node": "Log to Google Sheets",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Log to Google Sheets": {
+            "main": [
+                [
+                    {
+                        "node": "Send Response",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "settings": {
+        "executionOrder": "v1"
+    },
+    "staticData": null,
+    "tags": [
+        {
+            "name": "chatbot"
+        },
+        {
+            "name": "groq"
+        }
+    ]
+}

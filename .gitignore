@@ -1,0 +1,15 @@
+# Environment files
+.env
+.env.local
+
+# n8n
+*.sqlite
+.n8n/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
