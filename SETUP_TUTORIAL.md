@@ -1,80 +1,80 @@
-# Tutorial Setup Credentials n8n
+# n8n Credentials Setup Tutorial
 
 ## 1. Setup Groq API Credential
 
-Pada popup **Header Auth account** yang muncul, isi seperti ini:
+In the **Header Auth account** popup within n8n, fill in the details as follows:
 
 | Field | Value |
 |-------|-------|
 | **Name** | `Authorization` |
-| **Value** | `Bearer gsk_XXXXXXX` (ganti dengan API key Groq kamu) |
+| **Value** | `Bearer gsk_XXXXXXX` (replace with your actual Groq API key) |
 
-> **Contoh Value**: `Bearer gsk_abc123xyz456...`
+> **Value Example**: `Bearer gsk_abc123xyz456...`
 
-Lalu klik **Save**.
+Then click **Save**.
 
 ---
 
 ## 2. Setup Google Sheets
 
-### Langkah A: Buat Google Cloud Project & Enable API
+### Step A: Create Google Cloud Project & Enable API
 
-1. Buka [Google Cloud Console](https://console.cloud.google.com/)
-2. Buat project baru atau pilih existing project
-3. Pergi ke **APIs & Services** → **Library**
-4. Cari dan enable:
+1. Go to [Google Cloud Console](https://console.cloud.google.com/).
+2. Create a new project or select an existing one.
+3. Go to **APIs & Services** → **Library**.
+4. Search for and enable:
    - **Google Sheets API**
    - **Google Drive API**
 
-### Langkah B: Buat OAuth 2.0 Credentials
+### Step B: Create OAuth 2.0 Credentials
 
-1. Di Google Cloud Console, pergi ke **APIs & Services** → **Credentials**
-2. Klik **+ CREATE CREDENTIALS** → **OAuth client ID**
-3. Jika diminta, configure consent screen dulu:
+1. In Google Cloud Console, go to **APIs & Services** → **Credentials**.
+2. Click **+ CREATE CREDENTIALS** → **OAuth client ID**.
+3. If prompted, configure the **OAuth consent screen** first:
    - User Type: **External**
    - App name: `n8n Chatbot`
-   - User support email: (email kamu)
-   - Developer contact: (email kamu)
-   - Scopes: tambahkan `https://www.googleapis.com/auth/spreadsheets`
-4. Kembali ke Credentials → **Create OAuth client ID**:
+   - User support email: (your email)
+   - Developer contact: (your email)
+   - Scopes: Add `https://www.googleapis.com/auth/spreadsheets`
+4. Back to Credentials → **Create OAuth client ID**:
    - Application type: **Web application**
    - Name: `n8n`
    - Authorized redirect URIs: 
      ```
      http://localhost:5678/rest/oauth2-credential/callback
      ```
-5. Copy **Client ID** dan **Client Secret**
+5. Copy the **Client ID** and **Client Secret**.
 
-### Langkah C: Setup di n8n
+### Step C: Configure in n8n
 
-1. Di n8n, buka node **Log to Google Sheets**
-2. Klik pada credential dropdown → **Create New**
-3. Pilih **Google Sheets OAuth2 API**
-4. Isi:
-   - **Client ID**: (paste dari Google Cloud)
-   - **Client Secret**: (paste dari Google Cloud)
-5. Klik **Sign in with Google** → Login dengan akun Google kamu
-6. Klik **Save**
+1. In n8n, open the **Log to Google Sheets** node.
+2. Click on the credential dropdown → **Create New**.
+3. Select **Google Sheets OAuth2 API**.
+4. Fill in:
+   - **Client ID**: (paste from Google Cloud)
+   - **Client Secret**: (paste from Google Cloud)
+5. Click **Sign in with Google** → Login with your Google account.
+6. Click **Save**.
 
 ---
 
-## 3. Buat Google Spreadsheet
+## 3. Create Google Spreadsheet
 
-1. Buka [Google Sheets](https://sheets.google.com)
-2. Buat spreadsheet baru
-3. Rename sheet pertama menjadi: `ChatLog`
-4. Di baris pertama, buat header:
+1. Open [Google Sheets](https://sheets.google.com).
+2. Create a new spreadsheet.
+3. Rename the first sheet to: `ChatLog`.
+4. In the first row, create these headers:
 
 | A | B | C | D | E | F |
 |---|---|---|---|---|---|
 | Timestamp | Session ID | User Input | Bot Response | Model | Tokens Used |
 
-5. Copy **Spreadsheet ID** dari URL:
+5. Copy the **Spreadsheet ID** from the URL:
    ```
-   https://docs.google.com/spreadsheets/d/SPREADSHEET_ID_DISINI/edit
+   https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit
    ```
 
-6. Update `.env` dengan ID tersebut:
+6. Update your `.env` file with this ID:
    ```
    GOOGLE_SHEETS_ID=1abc2defghijk...
    ```
@@ -83,19 +83,19 @@ Lalu klik **Save**.
 
 ## Checklist
 
-- [ ] Groq Header Auth credential tersimpan
-- [ ] Google Sheets OAuth2 credential tersimpan  
-- [ ] Spreadsheet dengan kolom header sudah dibuat
-- [ ] GOOGLE_SHEETS_ID sudah diisi di .env
-- [ ] Workflow sudah di-import dan aktif
+- [ ] Groq Header Auth credential saved
+- [ ] Google Sheets OAuth2 credential saved  
+- [ ] Spreadsheet created with correct headers
+- [ ] GOOGLE_SHEETS_ID updated in .env
+- [ ] Workflow imported and activated
 
 ---
 
 ## Test
 
-Setelah semua selesai:
+Once everything is set up:
 
-1. Aktifkan workflow (toggle di pojok kanan atas)
-2. Buka `test_chatbot.html` di browser
-3. Ketik pesan dan kirim
-4. Cek Google Sheets - data harus tercatat!
+1. Activate the workflow (toggle at the top right).
+2. Open `test_chatbot.html` in your browser.
+3. Type a message and send.
+4. Check Google Sheets - the data should be logged!
