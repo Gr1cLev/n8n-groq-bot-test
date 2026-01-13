@@ -10,6 +10,11 @@
 .vscode/
 .idea/
 
+
 # OS
 .DS_Store
 Thumbs.db
+
+# Docker volumes
+n8n-data/
+data/
